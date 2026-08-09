@@ -1,3 +1,11 @@
+> [!NOTE]
+> 이 위키는 더 이상 관리하지 않습니다. 변경 이력 추적과 버전 관리가 되지 않아 혼선을 줄 수 있어, 정본은 레포지토리 `docs/`로 이관했습니다.
+> 
+> 최신 문서: [docs/product/overview.md](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/main/docs/product/overview.md) · [문서 전체 목록](https://github.com/woowacourse-teams/2026-jachwi-sunbae#문서)
+
+<details>
+<summary><b>Legacy</b> — 이관 전 위키 원문 (보관용, 업데이트 안 됨)</summary>
+
 <img width="1456" alt="자취선배 키 비주얼" src="https://github.com/user-attachments/assets/8da5962b-17a0-4bec-8f08-7698962defcd" />
 
 # 자취선배 (JachwiSunbae)
@@ -53,3 +61,5 @@
 |  |  |  |
 |  |  |  |
 |  |  |  |
+
+</details>
