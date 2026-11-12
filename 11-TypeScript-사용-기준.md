@@ -22,7 +22,7 @@
 - 코드는 이미 한 방향으로 쓰이고 있었습니다. 이번에는 그 방향을 기준으로 적고 근거를 붙인 뒤, 린트와 LLM 설정으로 강제합니다.
 - 안정성 기준(외부 값 검증, `any`와 단언 금지)을 먼저, 스타일 기준(`type`과 `interface`, `import type`)을 다음으로 정했습니다.
 - 외부 값은 경계에서 `unknown`으로 받아 검증합니다. API 요청 49곳이 모두 응답 파서를 거칩니다.
-- 강제 설정과 상세 문서는 이슈 [#660](https://github.com/woowacourse-teams/2026-jachwi-sunbae/issues/660)의 PR에서 반영합니다.
+- 강제 설정과 상세 문서는 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662)에 있습니다(이슈 [#660](https://github.com/woowacourse-teams/2026-jachwi-sunbae/issues/660), CI 통과, 리뷰 대기).
 
 ## 1. 출발점: 지금 코드의 상태
 
@@ -85,12 +85,12 @@ type ApiRequestOptions<T> = {
 | --- | --- | --- |
 | API 성공 응답 | 함 | 요청 49곳이 모두 파서를 넘깁니다. 단언(`as`)으로 넘기는 곳은 없습니다. 예: [authParsers.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/features/auth/api/authParsers.ts), [propertyParsers.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/features/property/api/propertyParsers.ts) |
 | API 응답 봉투와 오류 응답 | 함 | `apiClient`의 타입 가드(`isSuccessEnvelope`, `isErrorDto`) |
-| 브라우저 저장소 | 함 | `JSON.parse` 결과를 `unknown`으로 받아 확인합니다. 단언으로 받던 2곳(`weatherInstallation.ts`, `explorationJourney.ts`)은 #660에서 고칩니다. |
+| 브라우저 저장소 | 함 | `JSON.parse` 결과를 `unknown`으로 받아 확인합니다. 단언으로 받던 2곳(`weatherInstallation.ts`, `explorationJourney.ts`)은 PR #662에서 고쳤습니다. |
 | 네이티브 앱 로그인 응답 | 함 | 이벤트의 `detail`을 `unknown`으로 받아 토큰과 nonce를 확인합니다([nativeAuthBridge.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/features/auth/lib/nativeAuthBridge.ts)). |
 | 행정동 경계 파일 | 함 | 형식(`FeatureCollection`)과 행정동 코드 8자리를 확인합니다([adminBoundaryApi.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/features/map/api/adminBoundaryApi.ts)). |
 | 목 서버 응답 | 계약 테스트 | 목의 필드 목록이 dev 백엔드의 API 문서와 정확히 같은지 비교합니다([contractShape.test.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/test/app/mocks/contractShape.test.ts)). 목이 실제 응답보다 넉넉해 테스트만 통과하는 일을 막습니다. |
 
-URL의 경로 변수와 쿼리, 빌드 때 주입하는 환경 값, 서드파티 SDK(네이버 지도, PostHog)를 어디까지 검증하고 왜 그런지는 #660의 문서(`frontend/docs/typescript.md`)에 정리합니다.
+URL의 경로 변수와 쿼리, 빌드 때 주입하는 환경 값, 서드파티 SDK(네이버 지도, PostHog)를 어디까지 검증하고 왜 그런지는 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662)의 문서(`frontend/docs/typescript.md`)에 정리했습니다.
 
 스키마 라이브러리(zod 등)는 쓰지 않고 파서를 손으로 씁니다. 의존성과 번들이 늘지 않는 대신, 타입과 파서를 따로 써야 해서 둘이 어긋날 수 있습니다. 이 어긋남은 파서의 반환 타입을 DTO로 고정해 컴파일러가 잡게 했습니다. 스키마 라이브러리와 비교한 기록은 남아 있지 않습니다.
 
@@ -109,7 +109,7 @@ Babel은 타입을 지우기만 하고 검사하지 않습니다. 그래서 검�
 
 ## 6. 강제 수단
 
-| 수단 | 지금 | #660에서 더하는 것 |
+| 수단 | 지금(develop) | PR #662에서 더한 것 |
 | --- | --- | --- |
 | 컴파일러 | `strict`, 빌드와 CI의 타입 검사 | 변경 없음 |
 | 린트 | `typescript-eslint` 권장 규칙(`no-explicit-any`, `ban-ts-comment` 포함) | `consistent-type-definitions`, `consistent-type-imports`, `no-non-null-assertion`, `enum` 금지 |
@@ -130,8 +130,8 @@ Babel은 타입을 지우기만 하고 검사하지 않습니다. 그래서 검�
 | 구분 | 항목 | 근거 | 판정 |
 | --- | --- | --- | --- |
 | 완료 조건 | 사용 기준을 정하고 항목마다 근거를 문서로 남긴다 | [2절](#2-사용-기준과-근거) | 충족 |
-| 완료 조건 | 도구로 강제할 수 있는 것은 컴파일러, 린트, LLM 설정에 반영되어 병합 전에 걸러진다 | [5절](#5-타입-검사가-일어나는-지점), [6절](#6-강제-수단). 추가 규칙과 LLM 설정은 [#660](https://github.com/woowacourse-teams/2026-jachwi-sunbae/issues/660)의 PR | 진행 중 |
-| 완료 조건 | 런타임 검증 지점을 정하고 적용한다. 하지 않는 곳은 이유를 설명한다 | [4절](#4-런타임-검증-지점). URL, 환경 값, SDK는 #660의 문서 | 일부 충족 |
+| 완료 조건 | 도구로 강제할 수 있는 것은 컴파일러, 린트, LLM 설정에 반영되어 병합 전에 걸러진다 | [5절](#5-타입-검사가-일어나는-지점), [6절](#6-강제-수단). 추가 규칙과 LLM 설정은 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662) | PR 리뷰 대기 |
+| 완료 조건 | 런타임 검증 지점을 정하고 적용한다. 하지 않는 곳은 이유를 설명한다 | [4절](#4-런타임-검증-지점). URL, 환경 값, SDK는 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662)의 문서 | 충족 (PR 리뷰 대기) |
 | 기술 역량 | 스타일과 안정성을 구분하고 필요한 것부터 정한다 | 2절의 "구분" 열 | 충족 |
 | 기술 역량 | 컴파일 타임과 런타임의 차이, 타입을 믿을 수 있는 구간 | [3절](#3-타입을-믿을-수-있는-구간과-없는-구간) | 충족 |
-| 기술 역량 | 기준을 도구로 강제하고, 타입 검사가 파이프라인의 어디서 일어나는지 설명한다 | [5절](#5-타입-검사가-일어나는-지점), [6절](#6-강제-수단) | 충족 (추가 규칙은 진행 중) |
+| 기술 역량 | 기준을 도구로 강제하고, 타입 검사가 파이프라인의 어디서 일어나는지 설명한다 | [5절](#5-타입-검사가-일어나는-지점), [6절](#6-강제-수단) | 충족 (추가 규칙은 PR 리뷰 대기) |
