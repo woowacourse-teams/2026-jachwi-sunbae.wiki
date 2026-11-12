@@ -19,12 +19,12 @@
 
 ## 한눈에 보기
 
-- 코드는 이미 한 방향으로 쓰이고 있었습니다. 이번에는 그 방향을 기준으로 적고 근거를 붙인 뒤, 린트와 LLM 설정으로 강제합니다.
+- 코드는 이미 한 방향으로 쓰이고 있었습니다. 그 방향을 기준으로 적고 근거를 붙인 뒤, 린트와 LLM 설정으로 강제했습니다.
 - 안정성 기준(외부 값 검증, `any`와 단언 금지)을 먼저, 스타일 기준(`type`과 `interface`, `import type`)을 다음으로 정했습니다.
 - 외부 값은 경계에서 `unknown`으로 받아 검증합니다. API 요청 49곳이 모두 응답 파서를 거칩니다.
-- 강제 설정과 상세 문서는 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662)에 있습니다(이슈 [#660](https://github.com/woowacourse-teams/2026-jachwi-sunbae/issues/660), CI 통과, 리뷰 대기).
+- 강제 설정과 상세 문서는 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662)로 develop에 병합됐습니다(2026-11-12). 전체 기준은 저장소의 [typescript.md](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/docs/typescript.md)에 있습니다.
 
-## 1. 출발점: 지금 코드의 상태
+## 1. 출발점: 기준을 정하기 전의 코드
 
 2026-11-12 develop에서 테스트, 스토리, 목을 뺀 `frontend/src` 514개 파일을 센 값입니다.
 
@@ -85,12 +85,18 @@ type ApiRequestOptions<T> = {
 | --- | --- | --- |
 | API 성공 응답 | 함 | 요청 49곳이 모두 파서를 넘깁니다. 단언(`as`)으로 넘기는 곳은 없습니다. 예: [authParsers.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/features/auth/api/authParsers.ts), [propertyParsers.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/features/property/api/propertyParsers.ts) |
 | API 응답 봉투와 오류 응답 | 함 | `apiClient`의 타입 가드(`isSuccessEnvelope`, `isErrorDto`) |
-| 브라우저 저장소 | 함 | `JSON.parse` 결과를 `unknown`으로 받아 확인합니다. 단언으로 받던 2곳(`weatherInstallation.ts`, `explorationJourney.ts`)은 PR #662에서 고쳤습니다. |
+| 브라우저 저장소 | 함 | `JSON.parse` 결과를 `unknown`으로 받아 확인합니다. 단언으로 받던 2곳(`weatherInstallation.ts`, `explorationJourney.ts`)도 PR #662에서 검증하도록 고쳤습니다. |
 | 네이티브 앱 로그인 응답 | 함 | 이벤트의 `detail`을 `unknown`으로 받아 토큰과 nonce를 확인합니다([nativeAuthBridge.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/features/auth/lib/nativeAuthBridge.ts)). |
 | 행정동 경계 파일 | 함 | 형식(`FeatureCollection`)과 행정동 코드 8자리를 확인합니다([adminBoundaryApi.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/features/map/api/adminBoundaryApi.ts)). |
+| URL 경로 변수와 쿼리 | 함 | 숫자 ID는 `parsePositiveId`로 읽고 틀리면 "올바른 주소가 아니에요" 화면을 보입니다. 탭 같은 유니온 값은 타입 가드와 파서(`parseDetailTab`, `parseRecordsView`)로 좁힙니다. |
+| 빌드 때 넣는 환경 값 | 함 | `getPublicConfig`가 `typeof`, URL 형식, 유니온 값을 확인하고 틀리면 오류를 던집니다([publicConfig.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/src/shared/config/publicConfig.ts)). |
+| 네이버 지도 SDK | 일부만 | SDK가 있는지와 인증 실패만 확인합니다. SDK가 돌려주는 좌표와 확대 값은 검증하지 않습니다. SDK가 바뀌어 타입이 틀리면 지도 자체가 그려지지 않는 장애라, 값마다 막을 일이 아니라고 봤습니다. |
+| PostHog SDK | 대상 없음 | 값을 읽지 않고 보내기만 합니다. |
+| 브라우저 표준 API(DOM, 위치) | 하지 않음 | 브라우저가 명세대로 주는 값이라 TypeScript의 `lib.dom` 타입을 믿습니다. |
+| 관리자 API 응답 | 하지 않음 (기준에 어긋남) | 봉투만 확인하고 `as`로 타입을 붙입니다. 운영자만 여는 읽기 전용 화면이라 모양이 달라도 그 화면만 깨집니다. #659로 막 들어온 코드라 후속 작업으로 파서를 붙입니다. |
 | 목 서버 응답 | 계약 테스트 | 목의 필드 목록이 dev 백엔드의 API 문서와 정확히 같은지 비교합니다([contractShape.test.ts](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/test/app/mocks/contractShape.test.ts)). 목이 실제 응답보다 넉넉해 테스트만 통과하는 일을 막습니다. |
 
-URL의 경로 변수와 쿼리, 빌드 때 주입하는 환경 값, 서드파티 SDK(네이버 지도, PostHog)를 어디까지 검증하고 왜 그런지는 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662)의 문서(`frontend/docs/typescript.md`)에 정리했습니다.
+값마다의 위치와 예외는 저장소 문서의 [3. 런타임 검증 지도](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/docs/typescript.md#3-런타임-검증-지도)에 더 자세히 있습니다.
 
 스키마 라이브러리(zod 등)는 쓰지 않고 파서를 손으로 씁니다. 의존성과 번들이 늘지 않는 대신, 타입과 파서를 따로 써야 해서 둘이 어긋날 수 있습니다. 이 어긋남은 파서의 반환 타입을 DTO로 고정해 컴파일러가 잡게 했습니다. 스키마 라이브러리와 비교한 기록은 남아 있지 않습니다.
 
@@ -109,11 +115,13 @@ Babel은 타입을 지우기만 하고 검사하지 않습니다. 그래서 검�
 
 ## 6. 강제 수단
 
-| 수단 | 지금(develop) | PR #662에서 더한 것 |
+| 수단 | 반영한 것 | 위치 |
 | --- | --- | --- |
-| 컴파일러 | `strict`, 빌드와 CI의 타입 검사 | 변경 없음 |
-| 린트 | `typescript-eslint` 권장 규칙(`no-explicit-any`, `ban-ts-comment` 포함) | `consistent-type-definitions`, `consistent-type-imports`, `no-non-null-assertion`, `enum` 금지 |
-| LLM 설정 | `AGENTS.md`, `CLAUDE.md`에 TypeScript 기준 없음 | 기준 요약과 문서 링크를 넣어, AI가 쓴 코드도 같은 기준을 따르게 함 |
+| 컴파일러 | `strict`. 빌드와 CI가 타입 검사를 먼저 돌립니다. | [tsconfig.json](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/tsconfig.json) |
+| 린트 | `consistent-type-definitions`(type), `consistent-type-imports`, `no-non-null-assertion`, `no-explicit-any`, `ban-ts-comment`, `enum` 금지(`no-restricted-syntax`). 전역 선언 병합이 필요한 `global.d.ts`와 `nativeApp.ts`만 `interface`를 허용합니다. | [eslint.config.mjs](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/frontend/eslint.config.mjs) |
+| LLM 설정 | `AGENTS.md`와 `CLAUDE.md`에 "프론트엔드 TypeScript" 절을 넣어, AI가 쓴 코드도 같은 기준을 따르게 했습니다. | [AGENTS.md](https://github.com/woowacourse-teams/2026-jachwi-sunbae/blob/develop/AGENTS.md) |
+
+어긋난 코드는 PR의 Lint 잡이나 Typecheck 잡에서 실패하고, 두 잡이 필수 검사 `Check frontend`에 묶여 있어 병합되지 않습니다.
 
 ## 선택지와 트레이드오프
 
@@ -130,8 +138,8 @@ Babel은 타입을 지우기만 하고 검사하지 않습니다. 그래서 검�
 | 구분 | 항목 | 근거 | 판정 |
 | --- | --- | --- | --- |
 | 완료 조건 | 사용 기준을 정하고 항목마다 근거를 문서로 남긴다 | [2절](#2-사용-기준과-근거) | 충족 |
-| 완료 조건 | 도구로 강제할 수 있는 것은 컴파일러, 린트, LLM 설정에 반영되어 병합 전에 걸러진다 | [5절](#5-타입-검사가-일어나는-지점), [6절](#6-강제-수단). 추가 규칙과 LLM 설정은 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662) | PR 리뷰 대기 |
-| 완료 조건 | 런타임 검증 지점을 정하고 적용한다. 하지 않는 곳은 이유를 설명한다 | [4절](#4-런타임-검증-지점). URL, 환경 값, SDK는 PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662)의 문서 | 충족 (PR 리뷰 대기) |
+| 완료 조건 | 도구로 강제할 수 있는 것은 컴파일러, 린트, LLM 설정에 반영되어 병합 전에 걸러진다 | [5절](#5-타입-검사가-일어나는-지점), [6절](#6-강제-수단), PR [#662](https://github.com/woowacourse-teams/2026-jachwi-sunbae/pull/662)(병합됨) | 충족 |
+| 완료 조건 | 런타임 검증 지점을 정하고 적용한다. 하지 않는 곳은 이유를 설명한다 | [4절](#4-런타임-검증-지점). 관리자 API 한 곳은 기준에 어긋나 후속 작업으로 남겼습니다. | 충족 (예외 1곳) |
 | 기술 역량 | 스타일과 안정성을 구분하고 필요한 것부터 정한다 | 2절의 "구분" 열 | 충족 |
 | 기술 역량 | 컴파일 타임과 런타임의 차이, 타입을 믿을 수 있는 구간 | [3절](#3-타입을-믿을-수-있는-구간과-없는-구간) | 충족 |
-| 기술 역량 | 기준을 도구로 강제하고, 타입 검사가 파이프라인의 어디서 일어나는지 설명한다 | [5절](#5-타입-검사가-일어나는-지점), [6절](#6-강제-수단) | 충족 (추가 규칙은 PR 리뷰 대기) |
+| 기술 역량 | 기준을 도구로 강제하고, 타입 검사가 파이프라인의 어디서 일어나는지 설명한다 | [5절](#5-타입-검사가-일어나는-지점), [6절](#6-강제-수단) | 충족 |
